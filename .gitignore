@@ -1,0 +1,10 @@
+# secrets
+.env
+
+# everything in data/ is private (session cookie, downloads, state) - keep only the placeholder
+/data/*
+!/data/README.md
+
+node_modules/
+*.part
+*.tmp

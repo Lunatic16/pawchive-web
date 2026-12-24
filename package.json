@@ -1,0 +1,13 @@
+{
+  "name": "pawchive-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browse and download Pawchive archives from a browser. Zero dependencies, Node 26.",
+  "license": "MIT",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

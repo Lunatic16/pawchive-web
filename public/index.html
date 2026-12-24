@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="pawchive-web — browse and archive Pawchive creators and posts from a browser.">
+  <title>Pawchive Web</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="256x256">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">
+      <svg class="paw" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+        <path fill-rule="evenodd" d="M124.4 244.6C119.3 243.0 114.0 239.3 102.5 229.6C87.2 216.7 81.4 214.5 55.2 211.5C32.5 209.0 25.1 205.9 21.0 197.4C15.2 185.4 24.1 168.2 43.1 154.8C56.4 145.3 79.0 135.5 100.6 130.0C113.7 126.6 117.7 126.4 124.3 128.6C134.6 132.1 140.6 140.5 145.9 159.1C158.2 201.9 157.4 233.7 143.8 242.7C139.1 245.9 130.7 246.7 124.4 244.6ZM176.9 199.5C163.1 195.2 159.3 180.4 167.6 163.0C172.2 153.2 178.6 147.2 190.4 141.5C201.7 136.0 211.1 134.1 217.7 135.8C227.3 138.4 231.0 143.5 231.0 154.4C231.0 171.6 220.7 187.0 203.5 195.4C192.2 201.0 185.3 202.0 176.9 199.5ZM50.4 124.9C36.4 120.9 29.1 106.6 30.3 85.5C31.8 58.4 47.4 42.1 64.5 49.9C85.2 59.3 87.8 104.1 68.6 120.6C62.8 125.5 57.1 126.9 50.4 124.9ZM161.5 121.7C150.1 115.3 149.2 96.8 159.3 76.7C166.6 62.1 178.7 52.6 194.3 49.4C225.0 43.0 232.1 75.1 206.2 103.1C190.1 120.5 172.4 127.9 161.5 121.7ZM111.4 95.0C107.8 93.6 103.1 87.2 101.3 81.2C100.0 77.0 99.5 72.5 99.7 64.0C99.9 45.0 105.3 29.4 115.3 18.4C121.3 11.8 124.9 10.0 132.2 10.0C142.7 10.0 148.8 16.2 151.0 28.9C155.5 55.0 152.1 70.8 138.9 84.6C129.8 94.0 119.1 98.1 111.4 95.0Z"/>
+      </svg>
+      <span class="brand-txt">pawchive<span class="brand-sub">web</span></span>
+    </a>
+    <nav id="nav" aria-label="Main">
+      <a href="#/" data-nav="browse">Browse</a>
+      <a href="#/favorites" data-nav="favorites">Favorites</a>
+      <a href="#/library" data-nav="library">Library</a>
+      <a href="#/hash" data-nav="hash">Hash lookup</a>
+      <a href="#/api" data-nav="api">API check</a>
+    </nav>
+    <div class="top-actions">
+      <button id="session-btn" class="btn ghost session-btn" type="button" title="Pawchive session cookie">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="8.2" cy="15.8" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M11.2 12.8 19.6 4.4M16.2 7.8l2.6 2.6M14 10l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Session <span id="session-dot" class="session-dot" hidden title="Session cookie set"></span>
+      </button>
+      <button id="dl-toggle" class="btn ghost dl-btn" type="button" aria-controls="drawer" aria-expanded="false">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 4v10m0 0 4.5-4.5M12 14 7.5 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 18.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Downloads <span id="dl-badge" class="badge" hidden>0</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="session-warn" class="session-warn" role="alert" hidden></div>
+
+  <main id="app" tabindex="-1"></main>
+
+  <div id="selbar" class="selbar" hidden></div>
+
+  <aside id="drawer" class="drawer" aria-label="Downloads" hidden>
+    <div class="drawer-head">
+      <h2>Downloads</h2>
+      <div class="row">
+        <button id="dl-clear" class="btn small ghost" type="button">Clear finished</button>
+        <button id="dl-close" class="btn small ghost" type="button" aria-label="Close downloads">✕</button>
+      </div>
+    </div>
+    <div id="dl-list" class="dl-list"></div>
+  </aside>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

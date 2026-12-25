@@ -51,7 +51,7 @@
 ### 🐳 Docker (recommended)
 
 ```bash
-git clone https://github.com/<your-username>/pawchive-web.git
+git clone https://github.com/Lunatic16/pawchive-web.git
 cd pawchive-web
 
 cp .env.example .env    # optional: auth, session cookie, notifications

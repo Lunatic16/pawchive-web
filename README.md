@@ -51,7 +51,7 @@
 ### 🐳 Docker (recommended)
 
 ```bash
-git clone https://github.com/Lunatic16/pawchive-web.git
+git clone https://github.com/<your-username>/pawchive-web.git
 cd pawchive-web
 
 cp .env.example .env    # optional: auth, session cookie, notifications
@@ -132,6 +132,7 @@ flowchart LR
 | `PAWCHIVE_SESSION` | – | Session cookie (one saved in the UI takes priority) |
 | `PAWCHIVE_SITE` | `https://pawchive.pw` | API host |
 | `PAWCHIVE_FILES` | `https://file.pawchive.pw` | File host |
+| `PAWCHIVE_THUMBS` | `https://img.pawchive.pw` | Thumbnail host |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Library, cache and state |
 | `DATA_PATH` | `./data` | Host folder mounted by Docker Compose |
 | `PUID` / `PGID` | `1000` / `1000` | Owner of downloaded files |

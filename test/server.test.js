@@ -73,7 +73,7 @@ test('collectFiles / normalizePost cope with both response shapes', () => {
   assert.deepEqual(files.map((f) => f.name), ['cover.jpg', 'a.zip']);
   const n = normalizePost({ post: { ...raw, attachments: [] }, attachments: raw.attachments }, 'fanbox', '9');
   assert.equal(n.title, 'T'); assert.equal(n.files.length, 2); assert.equal(n.files[0].sha, h); assert.equal(n.files[1].sha, null);
-  assert.equal(n.thumb, `/f/aa/aa/${h}.jpg`);
+  assert.equal(n.thumb, `/t/aa/aa/${h}.jpg`);
   assert.equal(normalizePost(null, 's', 'c').files.length, 0);
   // deferred attachments (videos) carry signed remote URLs instead of a /data path
   const dv = { name: 'clip.mp4', deferred: true, temp_download_url: 'https://t2.pawchive.pw/d/x/clip.mp4?e=1&s=2', temp_url: 'https://t2.pawchive.pw/v/x/master.m3u8?e=1&s=2' };
@@ -149,7 +149,7 @@ test('server: creator bundle, posts paging, post detail, comments, revisions, ha
 
   const p0 = (await S.json('/api/creator/fanbox/1/posts?o=0')).body;
   assert.deepEqual(p0.posts.map((p) => p.id), ['101', '102']); assert.equal(p0.hasMore, true); assert.equal(p0.nextOffset, 2);
-  assert.equal(p0.posts[0].thumb, `/f${S.mock.assets.img1.path}`); assert.equal(p0.posts[0].fileCount, 4); assert.ok(!('content' in p0.posts[0]));
+  assert.equal(p0.posts[0].thumb, `/t${S.mock.assets.img1.path}`); assert.equal(p0.posts[0].fileCount, 4); assert.ok(!('content' in p0.posts[0]));
   const p1 = (await S.json('/api/creator/fanbox/1/posts?o=2')).body; assert.deepEqual(p1.posts.map((p) => p.id), ['103', '104']); assert.equal(p1.hasMore, true);
   const p2 = (await S.json('/api/creator/fanbox/1/posts?o=4')).body; assert.deepEqual(p2.posts.map((p) => p.id), ['105']); assert.equal(p2.hasMore, false);
   assert.deepEqual((await S.json('/api/creator/fanbox/1/posts?q=hello')).body.posts.map((p) => p.id), ['101']);
@@ -586,4 +586,25 @@ test('jobs: retry failed posts; unfinished jobs resume after a restart', async (
     if (j && ['done', 'failed'].includes(j.status)) { assert.equal(j.posts.total, 5); break; }
     assert.ok(i < 300, 'resumed job never finished'); await new Promise((r) => setTimeout(r, 100));
   }
+});
+
+test('thumbnails come from the preview host, falling back to the original', async (t) => {
+  const seen = [];
+  const thumbs = http.createServer((q, r) => { seen.push(q.url); if (q.url.includes('missing')) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': 'image/jpeg' }); r.end('PREVIEW'); });
+  await new Promise((r) => thumbs.listen(0, '127.0.0.1', r)); t.after(() => thumbs.close());
+  const S = await boot({ PAWCHIVE_THUMBS: `http://127.0.0.1:${thumbs.address().port}` }); t.after(S.close);
+  const post = (await S.json('/api/post/fanbox/1/101')).body;
+  const img = post.files.find((f) => f.media === 'image');
+  assert.match(img.thumb, /^\/t\//); assert.equal(post.thumb, img.thumb);
+  assert.equal(await (await fetch(S.base + img.thumb)).text(), 'PREVIEW');
+  assert.match(seen[0], /^\/thumbnail\/data\//);
+  await new Promise((r) => thumbs.close(r)); thumbs.closeAllConnections?.();
+  const fallback = await fetch(S.base + img.thumb);
+  assert.equal(fallback.status, 200); assert.notEqual(await fallback.text(), 'PREVIEW');
+});
+
+test('thumbnail host defaults to img.pawchive.pw, or follows a custom file host', () => {
+  assert.equal(loadConfig({ PAWCHIVE_FILES: 'https://file.pawchive.pw' }).thumbsBase, 'https://img.pawchive.pw');
+  assert.equal(loadConfig({}).thumbsBase, 'https://img.pawchive.pw');
+  assert.equal(loadConfig({ PAWCHIVE_FILES: 'http://mirror:1' }).thumbsBase, 'http://mirror:1');
 });

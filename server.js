@@ -59,6 +59,8 @@ export function loadConfig(env = process.env) {
     cacheDir: path.join(dataDir, 'cache'),
     authUser: env.AUTH_USER || '',
     authPass: env.AUTH_PASS || '',
+    // previews live on their own host; a custom file host is assumed to serve both
+    thumbsBase: (env.PAWCHIVE_THUMBS || (/^https:\/\/file\.pawchive\.pw\/*$/.test(env.PAWCHIVE_FILES || 'https://file.pawchive.pw') ? 'https://img.pawchive.pw' : env.PAWCHIVE_FILES)).replace(/\/+$/, ''),
     allowedHosts: String(env.ALLOWED_HOSTS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
     notifyUrl: String(env.NOTIFY_URL || '').trim(),
     notifyFormat: String(env.NOTIFY_FORMAT || '').trim().toLowerCase(),
@@ -151,6 +153,8 @@ export function fileSegments(p) {
   return segs;
 }
 export const fileRoute = (p) => { const s = fileSegments(p); return s ? '/f/' + s.map(encodeURIComponent).join('/') : null; };
+
+export const thumbRoute = (p) => fileRoute(p)?.replace(/^\/f\//, '/t/') ?? null;
 
 // ===========================================================================
 // Swagger-driven endpoint discovery (port of the CLI's logic)
@@ -294,12 +298,14 @@ export function normalizePost(raw, service, creator, { withContent = true } = {}
     const url = f.remote ? `/fr/?u=${encodeURIComponent(f.remote)}` : fileRoute(f.path);
     return {
       index: i, kind: f.kind, name: f.name, path: f.path ?? null, url, ext: extOf(f.name), media: mediaKind(f.name),
+      thumb: f.path && mediaKind(f.name) === 'image' ? thumbRoute(f.path) : null,
       remote: f.remote ?? null, deferred: !!f.remote,
       sha: stem && SHA.test(stem) ? stem : null,
       download: url ? `${url}${f.remote ? '&' : '?'}dl=1&name=${encodeURIComponent(f.name)}` : null,
     };
   }).filter((f) => f.url);
-  const thumb = files.find((f) => f.media === 'image')?.url ?? null;
+  const first = files.find((f) => f.media === 'image');
+  const thumb = first ? first.thumb ?? first.url : null;
   const out = {
     id: String(post.id ?? ''), service: post.service || service, creator: String(post.user ?? creator),
     title: String(post.title ?? '').trim(), published: post.published ?? null, added: post.added ?? null,
@@ -1408,7 +1414,12 @@ export function createApp(cfg, { fetchImpl = globalThis.fetch, verify = true } =
     res.on('close', () => ac.abort());
     const fwd = {};
     for (const h of ['range', 'if-range', 'if-none-match', 'if-modified-since']) if (req.headers[h]) fwd[h] = req.headers[h];
-    const r = await fetchFileUpstream(ctx, segs, { headers: fwd, signal: ac.signal });
+    let r = null;
+    if (url.pathname.startsWith('/t/')) {
+      r = await fetchUrlUpstream(ctx, `${cfg.thumbsBase}/thumbnail/data/${segs.map(encodeURIComponent).join('/')}`, { headers: fwd, signal: ac.signal }).catch(() => null);
+      if (r && ![200, 206, 304].includes(r.status)) { await r.body?.cancel().catch(() => {}); log('thumbnail', r.status, segs.join('/')); r = null; }
+    }
+    r ??= await fetchFileUpstream(ctx, segs, { headers: fwd, signal: ac.signal });      // no preview: use the original
     if (r.status === 404) { await r.body?.cancel().catch(() => {}); throw new HttpError(404, 'file not found on the file host'); }
     if (![200, 206, 304, 416].includes(r.status)) { await r.body?.cancel().catch(() => {}); throw new HttpError(502, `file host HTTP ${r.status}`); }
     const name = url.searchParams.get('name') || segs.at(-1);
@@ -1594,7 +1605,7 @@ export function createApp(cfg, { fetchImpl = globalThis.fetch, verify = true } =
     if (!checkAuth(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="pawchive-web", charset="UTF-8"', 'Content-Type': 'text/plain' }); return res.end('Authentication required'); }
     if (!isRead && !checkOrigin(req)) throw new HttpError(403, 'cross-origin request refused');
 
-    if (p.startsWith('/f/')) return proxyFile(req, res, url);
+    if (p.startsWith('/f/') || p.startsWith('/t/')) return proxyFile(req, res, url);
     if (p.startsWith('/fr/')) return proxyRemote(req, res, url);
     if (p.startsWith('/lib/')) {
       let rel;

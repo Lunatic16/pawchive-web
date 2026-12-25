@@ -164,6 +164,8 @@ function openLightbox(items, start = 0) {
   const count = h('span', null);
   const dl = h('a', { class: 'btn small', href: '#' }, '⇩ Download');
   const orig = h('a', { class: 'btn small ghost', href: '#', target: '_blank', rel: 'noopener' }, 'Open');
+  // some posts have only a preview archived: show that when the original is missing
+  img.addEventListener('error', () => { const t = items[i].thumb; if (t && img.getAttribute('src') !== t) img.src = t; });
   const show = (n) => {
     i = (n + items.length) % items.length;
     const it = items[i];
@@ -564,7 +566,7 @@ async function viewPost(root, my, [service, creator, id], q) {
   document.title = `${post.title || id} · Pawchive Web`;
   const files = post.files;
   const images = files.filter((f) => f.media === 'image');
-  const lbItems = images.map((f) => ({ src: f.url, name: f.name, download: f.download }));
+  const lbItems = images.map((f) => ({ src: f.url, thumb: f.thumb, name: f.name, download: f.download }));
   const picked = new Set();
   const zipSel = h('a', { class: 'btn', hidden: true }, '⇩ ZIP selected');
   const updateSel = () => { zipSel.hidden = !picked.size; zipSel.setAttribute('href', zipHref([{ service, creator, id }], `&files=${[...picked].join(',')}`)); zipSel.textContent = `⇩ ZIP ${picked.size} selected`; };
@@ -572,7 +574,7 @@ async function viewPost(root, my, [service, creator, id], q) {
 
   const gallery = images.length ? h('div', { class: 'gallery' }, images.map((f, i) => h('figure', null,
     h('label', { class: 'chk' }, pickBox(f)),
-    h('img', { src: f.url, loading: 'lazy', alt: f.name, onclick: () => openLightbox(lbItems, i) }),
+    h('img', { src: f.thumb || f.url, loading: 'lazy', alt: f.name, onclick: () => openLightbox(lbItems, i) }),
     h('figcaption', null, h('span', { title: f.name }, f.name), h('a', { href: f.download, 'aria-label': `Download ${f.name}` }, '⇩'))))) : null;
   const media = files.filter((f) => f.media === 'video' || f.media === 'audio').map((f) => h('div', { class: 'media-box' },
     f.media === 'video' ? h('video', { controls: true, preload: 'metadata', src: f.url }) : h('audio', { controls: true, preload: 'none', src: f.url }),
